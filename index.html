@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FruttaMarket</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f2f2;margin:0;padding:0;}
+.navbar{display:flex;justify-content:space-between;align-items:center;background:#131921;color:white;padding:5px;}
+.navbar .logo{font-weight:bold;}
+.navbar .cart{position:relative;cursor:pointer;}
+.navbar .cart span{background:red;color:white;border-radius:50%;padding:2px 6px;position:absolute;top:-5px;right:-10px;font-size:12px;}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;padding:10px;}
+.product-card{background:white;padding:5px;border-radius:5px;text-align:center;cursor:pointer;transition:0.3s;}
+.product-card:hover{transform:scale(1.05);}
+.product-card img{width:100%;border-radius:5px;}
+.product-card .price{color:green;font-weight:bold;}
+button{background:#ffd814;border:none;padding:5px;width:100%;border-radius:5px;cursor:pointer;margin-top:5px;}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);justify-content:center;align-items:center;}
+.modal-content{background:white;padding:20px;border-radius:10px;width:90%;max-width:400px;text-align:center;}
+.close{float:right;cursor:pointer;font-weight:bold;color:red;}
+input{width:90%;padding:5px;margin:5px 0;border-radius:5px;border:1px solid #ccc;}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="logo">🍌 FruttaMarket</div>
+  <div class="cart" id="cart-btn">🛒 Carrello <span id="cart-count">0</span></div>
+</div>
+
+<div class="products">
+  <div class="product-card" data-name="Banana Giulia" data-price="2.99" data-desc="Non sono curva, sono moderna.">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/8/8a/Banana-Single.jpg">
+    <h3>Banana Giulia</h3>
+    <p class="price">€2.99</p>
+    <button>Aggiungi</button>
+  </div>
+  <div class="product-card" data-name="Pomodoro Piero" data-price="1.49" data-desc="Non sono rosso, sono timido.">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/8/88/Bright_red_tomato_and_cross-section.jpg">
+    <h3>Pomodoro Piero</h3>
+    <p class="price">€1.49</p>
+    <button>Aggiungi</button>
+  </div>
+  <div class="product-card" data-name="Broccolo Sergio" data-price="3.20" data-desc="Mangiatemi, ma con stile.">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/0/03/Broccoli_and_cross_section_edit.jpg">
+    <h3>Broccolo Sergio</h3>
+    <p class="price">€3.20</p>
+    <button>Aggiungi</button>
+  </div>
+  <div class="product-card" data-name="Pesca Michael" data-price="2.50" data-desc="Dolce, morbida e ironica.">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/f/fb/Peach_and_cross_section.jpg">
+    <h3>Pesca Michael</h3>
+    <p class="price">€2.50</p>
+    <button>Aggiungi</button>
+  </div>
+  <div class="product-card" data-name="Pera Gianni" data-price="1.99" data-desc="Succosa e sempre pronta a chiacchierare.">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/Pear_DS.jpg">
+    <h3>Pera Gianni</h3>
+    <p class="price">€1.99</p>
+    <button>Aggiungi</button>
+  </div>
+  <div class="product-card" data-name="Mandarino Digro" data-price="2.20" data-desc="Piccolo, dolce e sarcastico.">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/4/4b/Mandarin_Orange.jpg">
+    <h3>Mandarino Digro</h3>
+    <p class="price">€2.20</p>
+    <button>Aggiungi</button>
+  </div>
+  <div class="product-card" data-name="Fragola Bea" data-price="3.89" data-desc="Dolce fuori, sarcastica dentro.">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/Strawberries.jpg">
+    <h3>Fragola Bea</h3>
+    <p class="price">€3.89</p>
+    <button>Aggiungi</button>
+  </div>
+</div>
+
+<!-- MODAL DESCRIZIONE -->
+<div class="modal" id="desc-modal">
+  <div class="modal-content">
+    <span class="close" id="desc-close">&times;</span>
+    <h2 id="desc-name"></h2>
+    <p id="desc-text"></p>
+    <button id="desc-add">Aggiungi al carrello</button>
+  </div>
+</div>
+
+<!-- MODAL CARRELLO -->
+<div class="modal" id="cart-modal">
+  <div class="modal-content">
+    <span class="close" id="cart-close">&times;</span>
+    <h2>Carrello</h2>
+    <ul id="cart-items"></ul>
+    <p id="cart-total"></p>
+    <button id="pay-btn">Paga Ora 💳</button>
+  </div>
+</div>
+
+<!-- MODAL PAGAMENTO -->
+<div class="modal" id="pay-modal">
+  <div class="modal-content">
+    <span class="close" id="pay-close">&times;</span>
+    <h2>Pagamento Finto</h2>
+    <input type="text" id="card" placeholder="Numero carta">
+    <input type="text" id="name" placeholder="Nome intestatario">
+    <input type="text" id="exp" placeholder="MM/AA">
+    <input type="text" id="cvv" placeholder="CVV">
+    <button id="confirm-pay">Conferma Pagamento</button>
+    <p id="pay-message"></p>
+  </div>
+</div>
+
+<script>
+let cart=[], cartCount=0;
+const cartBtn=document.getElementById('cart-btn');
+const cartModal=document.getElementById('cart-modal');
+const cartClose=document.getElementById('cart-close');
+const cartItems=document.getElementById('cart-items');
+const cartTotal=document.getElementById('cart-total');
+const payBtn=document.getElementById('pay-btn');
+const payModal=document.getElementById('pay-modal');
+const payClose=document.getElementById('pay-close');
+const confirmPay=document.getElementById('confirm-pay');
+const payMessage=document.getElementById('pay-message');
+const descModal=document.getElementById('desc-modal');
+const descClose=document.getElementById('desc-close');
+const descName=document.getElementById('desc-name');
+const descText=document.getElementById('desc-text');
+const descAdd=document.getElementById('desc-add');
+
+// Mostra descrizione e aggiungi dal modal
+document.querySelectorAll('.product-card').forEach(card=>{
+  const btn=card.querySelector('button');
+  card.onclick=e=>{
+    if(e.target.tagName!=='BUTTON'){
+      descModal.style.display='flex';
+      descName.innerText=card.dataset.name;
+      descText.innerText=card.dataset.desc;
+      descAdd.dataset.name=card.dataset.name;
+      descAdd.dataset.price=card.dataset.price;
+    }
+  };
+  btn.onclick=e=>{
+    e.stopPropagation();
+    cart.push({name:card.dataset.name, price:parseFloat(card.dataset.price)});
+    cartCount++;
+    document.getElementById('cart-count').innerText=cartCount;
+    btn.animate([{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:200});
+  };
+});
+
+descAdd.onclick=()=>{
+  cart.push({name:descAdd.dataset.name, price:parseFloat(descAdd.dataset.price)});
+  cartCount++;
+  document.getElementById('cart-count').innerText=cartCount;
+  descModal.style.display='none';
+};
+
+// Carrello
+cartBtn.onclick=()=>{
+  cartItems.innerHTML='';
+  let total=0;
+  cart.forEach(p=>{
+    const li=document.createElement('li');
+    li.textContent=p.name+' €'+p.price.toFixed(2);
+    cartItems.appendChild(li);
+    total+=p.price;
+  });
+  cartTotal.textContent='Totale: €'+total.toFixed(2);
+  cartModal.style.display='flex';
+};
+cartClose.onclick=()=>cartModal.style.display='none';
+
+// Pagamento
+payBtn.onclick=()=>{
+  cartModal.style.display='none';
+  payModal.style.display='flex';
+  payMessage.textContent='';
+};
+payClose.onclick=()=>payModal.style.display='none';
+confirmPay.onclick=()=>{
+  let total=cart.reduce((a,b)=>a+b.price,0);
+  payMessage.textContent=Pagamento completato! Totale: €${total.toFixed(2)}. Grazie per aver comprato frutti parlanti 😎;
+  cart=[]; cartCount=0; document.getElementById('cart-count').innerText=0;
+};
+
+// Chiudi modal cliccando fuori
+window.onclick=e=>{
+  if(e.target==descModal) descModal.style.display='none';
+  if(e.target==cartModal) cartModal.style.display='none';
+  if(e.target==payModal) payModal.style.display='none';
+};
+descClose.onclick=()=>descModal.style.display='none';
+</script>
+
+</body>
+</html
